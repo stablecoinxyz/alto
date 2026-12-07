@@ -362,10 +362,11 @@ export const executorOptions: CliCommandOptions<IExecutorArgsInput> = {
         require: false
     },
     "executor-private-keys": {
-        description: "Private keys of the executor accounts split by commas",
+        description:
+            "Private keys of the executor accounts split by commas. Omit when ALTO_EXECUTOR_KMS_KEY_ID is set.",
         type: "string",
         alias: "x",
-        require: true
+        require: false
     },
     "utility-private-key": {
         description: "Private key of the utility account",

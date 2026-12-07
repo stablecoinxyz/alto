@@ -1,6 +1,5 @@
 node_modules
 
-Dockerfile
 docker-compose.yml
 
 # Tests
@@ -21,4 +20,5 @@ src/**/lib
 .tmp
 
 .env
+.env.*
 contracts

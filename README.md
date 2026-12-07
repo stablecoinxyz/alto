@@ -67,8 +67,13 @@ This fork includes several enhancements and configurations specific to SBC's dep
 ### Configuration
 All network configurations use environment variables for secure deployment:
 - `ALTO_RPC_URL`: Network RPC endpoint
-- `ALTO_EXECUTOR_PRIVATE_KEYS`: Private keys for executor accounts
-- `ALTO_UTILITY_PRIVATE_KEY`: Private key for utility operations
+- `ALTO_EXECUTOR_PRIVATE_KEYS`: Private keys for executor accounts. Omit when the KMS variables below are set.
+- `ALTO_UTILITY_PRIVATE_KEY`: Private key for utility operations. Omit when the KMS variables below are set.
+- `ALTO_KMS_ACCESS_KEY_ID`, `ALTO_KMS_SECRET_ACCESS_KEY`, `ALTO_KMS_REGION`: AWS login that may sign only this chain's two keys.
+- `ALTO_EXECUTOR_KMS_KEY_ID`, `ALTO_EXECUTOR_ADDRESS`: executor key id and the address it must match. Comma-separate both lists if there is more than one executor.
+- `ALTO_UTILITY_KMS_KEY_ID`, `ALTO_UTILITY_ADDRESS`: utility key id and address.
+
+If any KMS variable is set, all of them are required. Alto then uses the Amazon wallets and does not sign with the private-key variables, even if those variables are still present.
 - `SENTRY_DSN`: (Optional) Sentry error tracking
 
 ## License

@@ -105,24 +105,27 @@ export const executorArgsSchema = z.object({
         )
         .optional()
         .default("4337"),
-    "executor-private-keys": z.union([
-        z
-            .array(hexData32Schema)
-            .transform((vals) =>
-                vals.map((val) => privateKeyToAccount(val) satisfies Account)
-            ),
-        z
-            .string()
-            .regex(/^0x(?:[0-9a-f]{2}){32}(?:,0x(?:[0-9a-f]{2}){32})*$/)
-            .transform((val) =>
-                val
-                    .split(",")
-                    .map(
-                        (val) =>
-                            privateKeyToAccount(val as Hex) satisfies Account
-                    )
-            )
-    ]),
+    "executor-private-keys": z
+        .union([
+            z
+                .array(hexData32Schema)
+                .transform((vals) =>
+                    vals.map((val) => privateKeyToAccount(val) satisfies Account)
+                ),
+            z
+                .string()
+                .regex(/^0x(?:[0-9a-f]{2}){32}(?:,0x(?:[0-9a-f]{2}){32})*$/)
+                .transform((val) =>
+                    val
+                        .split(",")
+                        .map(
+                            (val) =>
+                                privateKeyToAccount(val as Hex) satisfies Account
+                        )
+                )
+        ])
+        .optional()
+        .transform((val) => val ?? []),
     "max-executors": z.number().int().min(0).optional(),
     "min-executor-balance": z
         .string()
