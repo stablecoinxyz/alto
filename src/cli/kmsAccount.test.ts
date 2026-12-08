@@ -163,6 +163,21 @@ async function main(): Promise<void> {
         }]
     })
     assert.equal(eip7702.startsWith("0x04"), true)
+
+    const legacy = await account.signTransaction({
+        chainId: 723487,
+        nonce: 3n,
+        gas: 21_000n,
+        to: utility.address,
+        value: 0n,
+        gasPrice: 1n,
+        type: "legacy"
+    })
+    assert.equal(legacy.startsWith("0x02"), false)
+    const legacyFrom = await recoverTransactionAddress({
+        serializedTransaction: legacy
+    })
+    assert.equal(legacyFrom.toLowerCase(), executor.address.toLowerCase())
     console.log("alto kms account tests passed")
 }
 

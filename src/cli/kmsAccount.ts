@@ -146,7 +146,15 @@ export function kmsViemAccount(
             const signature = derToSignature(der, hash, expected)
             const signed = await serialize(
                 transaction as TransactionSerializable,
-                signature
+                transaction.type === "legacy"
+                    ? {
+                          ...signature,
+                          v:
+                              BigInt(transaction.chainId) * 2n +
+                              35n +
+                              BigInt(signature.yParity)
+                      }
+                    : signature
             )
             const prefix =
                 transaction.type === "eip7702"
