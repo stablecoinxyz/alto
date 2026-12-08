@@ -3,5 +3,3 @@ restartPolicyType = "ALWAYS"
 restartPolicyMaxRetries = 5
 healthcheckPath = "/health"
 healthcheckTimeout = 1000
-[build]
-dockerfilePath = "docker-base.Dockerfile"
