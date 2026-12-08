@@ -73,7 +73,7 @@ All network configurations use environment variables for secure deployment:
 - `ALTO_EXECUTOR_KMS_KEY_ID`, `ALTO_EXECUTOR_ADDRESS`: executor key id and the address it must match. Comma-separate both lists if there is more than one executor.
 - `ALTO_UTILITY_KMS_KEY_ID`, `ALTO_UTILITY_ADDRESS`: utility key id and address.
 
-If any KMS variable is set, all of them are required. Alto then uses the Amazon wallets and does not sign with the private-key variables, even if those variables are still present.
+The key ids and addresses are filled into the chain config by `Dockerfile.base` at image build, the same way as the RPC URL. The access key id, secret, and region stay Railway runtime variables and are not written into the image. If any Amazon setting is present, all of them are required. If the old private keys are also present, Alto refuses to start.
 - `SENTRY_DSN`: (Optional) Sentry error tracking
 
 ## License

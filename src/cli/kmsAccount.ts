@@ -183,11 +183,27 @@ export async function kmsAccountsFromEnv(
     env: NodeJS.ProcessEnv,
     kms: AltoKms
 ): Promise<{ executors: Account[]; utility: Account }> {
-    for (const name of ALTO_KMS_ENV) requireEnv(env, name)
-    const executorIds = splitList(requireEnv(env, "ALTO_EXECUTOR_KMS_KEY_ID"))
-    const executorAddresses = splitList(requireEnv(env, "ALTO_EXECUTOR_ADDRESS"))
-    const utilityId = requireEnv(env, "ALTO_UTILITY_KMS_KEY_ID")
-    const utilityAddress = getAddress(requireEnv(env, "ALTO_UTILITY_ADDRESS"))
+    return kmsAccountsFromParts(kms, {
+        executorKmsKeyId: requireEnv(env, "ALTO_EXECUTOR_KMS_KEY_ID"),
+        executorAddress: requireEnv(env, "ALTO_EXECUTOR_ADDRESS"),
+        utilityKmsKeyId: requireEnv(env, "ALTO_UTILITY_KMS_KEY_ID"),
+        utilityAddress: requireEnv(env, "ALTO_UTILITY_ADDRESS")
+    })
+}
+
+export async function kmsAccountsFromParts(
+    kms: AltoKms,
+    parts: {
+        executorKmsKeyId: string
+        executorAddress: string
+        utilityKmsKeyId: string
+        utilityAddress: string
+    }
+): Promise<{ executors: Account[]; utility: Account }> {
+    const executorIds = splitList(parts.executorKmsKeyId)
+    const executorAddresses = splitList(parts.executorAddress)
+    const utilityId = parts.utilityKmsKeyId.trim()
+    const utilityAddress = getAddress(parts.utilityAddress)
     if (executorIds.length === 0 || executorIds.length !== executorAddresses.length) {
         throw new Error("Alto executor KMS key ids and addresses must pair up")
     }
@@ -294,21 +310,67 @@ export function createAltoKms(env: NodeJS.ProcessEnv): AltoKms {
     }
 }
 
+function filled(value: string | undefined): string | undefined {
+    const trimmed = value?.trim()
+    return trimmed ? trimmed : undefined
+}
+
 export async function applyAltoKmsWallets(
     args: {
         executorPrivateKeys?: Account[]
         utilityPrivateKey?: Account
+        executorKmsKeyId?: string
+        executorAddress?: string
+        utilityKmsKeyId?: string
+        utilityAddress?: string
     },
     env: NodeJS.ProcessEnv = process.env,
-    kms: AltoKms = createAltoKms(env)
+    createKms: (env: NodeJS.ProcessEnv) => AltoKms = createAltoKms
 ): Promise<void> {
-    if (!altoKmsMode(env)) {
+    const executorKmsKeyId = filled(args.executorKmsKeyId)
+    const executorAddress = filled(args.executorAddress)
+    const utilityKmsKeyId = filled(args.utilityKmsKeyId)
+    const utilityAddress = filled(args.utilityAddress)
+    const accessKeyId = filled(env.ALTO_KMS_ACCESS_KEY_ID)
+    const secret = filled(env.ALTO_KMS_SECRET_ACCESS_KEY)
+    const region = filled(env.ALTO_KMS_REGION)
+    const kmsOn = Boolean(
+        executorKmsKeyId ||
+            executorAddress ||
+            utilityKmsKeyId ||
+            utilityAddress ||
+            accessKeyId ||
+            secret ||
+            region
+    )
+    if (!kmsOn) {
         if (!args.executorPrivateKeys?.length) {
             throw new Error("Alto requires executor private keys or KMS wallets")
         }
         return
     }
-    const wallets = await kmsAccountsFromEnv(env, kms)
+    if (args.executorPrivateKeys?.length || args.utilityPrivateKey) {
+        throw new Error(
+            "Alto KMS mode does not fall back to private keys. Remove ALTO_EXECUTOR_PRIVATE_KEYS and ALTO_UTILITY_PRIVATE_KEY."
+        )
+    }
+    if (
+        !executorKmsKeyId ||
+        !executorAddress ||
+        !utilityKmsKeyId ||
+        !utilityAddress ||
+        !accessKeyId ||
+        !secret ||
+        !region
+    ) {
+        throw new Error("Alto KMS mode is missing a required setting")
+    }
+    const wallets = await kmsAccountsFromParts(createKms(env), {
+        executorKmsKeyId,
+        executorAddress,
+        utilityKmsKeyId,
+        utilityAddress
+    })
     args.executorPrivateKeys = wallets.executors
     args.utilityPrivateKey = wallets.utility
 }

@@ -1,6 +1,10 @@
 {
     "network-name": "base",
     "rpc-url": "$ALTO_RPC_URL",
+    "executor-kms-key-id": "$ALTO_EXECUTOR_KMS_KEY_ID",
+    "executor-address": "$ALTO_EXECUTOR_ADDRESS",
+    "utility-kms-key-id": "$ALTO_UTILITY_KMS_KEY_ID",
+    "utility-address": "$ALTO_UTILITY_ADDRESS",
     "min-entity-stake": 1,
     "min-executor-balance": "100000000000000000",
     "min-entity-unstake-delay": 1,

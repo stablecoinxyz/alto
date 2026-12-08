@@ -90,9 +90,12 @@ export const executorArgsSchema = z.object({
     "aa95-gas-multiplier": z.string().transform((val) => BigInt(val)),
     "refill-helper-contract": addressSchema.optional(),
     "no-profit-bundling": z.boolean(),
-    "utility-private-key": hexData32Schema
-        .transform((val) => privateKeyToAccount(val) satisfies Account)
-        .optional(),
+    "utility-private-key": z.preprocess(
+        (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+        hexData32Schema
+            .transform((val) => privateKeyToAccount(val) satisfies Account)
+            .optional()
+    ),
     "utility-wallet-monitor": z.boolean(),
     "utility-wallet-monitor-interval": z.number(),
     "resubmit-multiplier-ceiling": z.string().transform((val) => BigInt(val)),
@@ -105,7 +108,13 @@ export const executorArgsSchema = z.object({
         )
         .optional()
         .default("4337"),
-    "executor-private-keys": z
+    "executor-kms-key-id": z.string().optional(),
+    "executor-address": z.string().optional(),
+    "utility-kms-key-id": z.string().optional(),
+    "utility-address": z.string().optional(),
+    "executor-private-keys": z.preprocess(
+        (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+        z
         .union([
             z
                 .array(hexData32Schema)
@@ -125,7 +134,8 @@ export const executorArgsSchema = z.object({
                 )
         ])
         .optional()
-        .transform((val) => val ?? []),
+        .transform((val) => val ?? [])
+    ),
     "max-executors": z.number().int().min(0).optional(),
     "min-executor-balance": z
         .string()

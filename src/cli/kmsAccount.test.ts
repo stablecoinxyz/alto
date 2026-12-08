@@ -62,22 +62,58 @@ async function main(): Promise<void> {
     assert.throws(() => assertAltoKeyId(`arn:aws:kms:us-east-1:1:key/${KEY}`), /raw key id/)
 
     const kms = fakeKms({ [KEY]: executor, [OTHER]: utility })
-    const replaced: { executorPrivateKeys?: { address: string }[]; utilityPrivateKey?: { address: string } } = {
-        executorPrivateKeys: [{ address: "0x0000000000000000000000000000000000000001" }],
-        utilityPrivateKey: { address: "0x0000000000000000000000000000000000000002" }
+    const creds = {
+        ALTO_KMS_ACCESS_KEY_ID: fullEnv.ALTO_KMS_ACCESS_KEY_ID,
+        ALTO_KMS_SECRET_ACCESS_KEY: fullEnv.ALTO_KMS_SECRET_ACCESS_KEY,
+        ALTO_KMS_REGION: fullEnv.ALTO_KMS_REGION
     }
-    await applyAltoKmsWallets(replaced, fullEnv, kms)
-    assert.equal(replaced.executorPrivateKeys?.[0].address.toLowerCase(), executor.address.toLowerCase())
-    assert.equal(replaced.utilityPrivateKey?.address.toLowerCase(), utility.address.toLowerCase())
-    assert.equal(kms.signCalls, 0)
+    const kmsArgs = {
+        executorKmsKeyId: KEY,
+        executorAddress: executor.address,
+        utilityKmsKeyId: OTHER,
+        utilityAddress: utility.address
+    }
+    let built = 0
+    const factory = () => {
+        built += 1
+        return kms
+    }
+    await applyAltoKmsWallets(
+        { executorPrivateKeys: [{ address: "0x0000000000000000000000000000000000000001" } as never] },
+        {},
+        factory
+    )
+    assert.equal(built, 0)
 
     await assert.rejects(
-        applyAltoKmsWallets({}, { ALTO_EXECUTOR_KMS_KEY_ID: KEY }, kms),
+        applyAltoKmsWallets(
+            {
+                ...kmsArgs,
+                executorPrivateKeys: [{ address: "0x0000000000000000000000000000000000000001" } as never]
+            },
+            creds,
+            factory
+        ),
+        /does not fall back/
+    )
+    assert.equal(built, 0)
+
+    await assert.rejects(
+        applyAltoKmsWallets({ executorKmsKeyId: KEY }, {}, factory),
         /missing/
     )
+    assert.equal(built, 0)
 
-    const args: { executorPrivateKeys?: unknown; utilityPrivateKey?: unknown } = {}
-    await applyAltoKmsWallets(args, fullEnv, kms)
+    const args: {
+        executorPrivateKeys?: { signTransaction: Function; signMessage: Function; address: string }[]
+        utilityPrivateKey?: { address: string }
+        executorKmsKeyId?: string
+        executorAddress?: string
+        utilityKmsKeyId?: string
+        utilityAddress?: string
+    } = { ...kmsArgs }
+    await applyAltoKmsWallets(args, creds, factory)
+    assert.equal(built, 1)
     const account = (args.executorPrivateKeys as { signTransaction: Function; signMessage: Function }[])[0]
     const tx = {
         chainId: 8453,

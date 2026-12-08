@@ -361,6 +361,27 @@ export const executorOptions: CliCommandOptions<IExecutorArgsInput> = {
         type: "string",
         require: false
     },
+    "executor-kms-key-id": {
+        description:
+            "AWS KMS key id for the executor. Comma-separate if there is more than one. Filled from the chain config template.",
+        type: "string",
+        require: false
+    },
+    "executor-address": {
+        description: "Address the executor KMS key must match",
+        type: "string",
+        require: false
+    },
+    "utility-kms-key-id": {
+        description: "AWS KMS key id for the utility wallet",
+        type: "string",
+        require: false
+    },
+    "utility-address": {
+        description: "Address the utility KMS key must match",
+        type: "string",
+        require: false
+    },
     "executor-private-keys": {
         description:
             "Private keys of the executor accounts split by commas. Omit when ALTO_EXECUTOR_KMS_KEY_ID is set.",
