@@ -18,6 +18,7 @@ import type { IOptionsInput } from "./config"
 import { customTransport } from "./customTransport"
 import { setupServer } from "./setupServer"
 import { type AltoConfig, createConfig } from "../createConfig"
+import { applyAltoKmsWallets } from "./kmsAccount"
 import { parseArgs } from "./parseArgs"
 import { deploySimulationsContract } from "./deploySimulationsContract"
 import { getSenderManager } from "../executor/senderManager/index"
@@ -72,6 +73,10 @@ const preFlightChecks = async (config: AltoConfig): Promise<void> => {
 
 export async function bundlerHandler(args_: IOptionsInput): Promise<void> {
     const args = parseArgs(args_)
+    await applyAltoKmsWallets(args)
+    if (!args.executorPrivateKeys?.length) {
+        throw new Error("Alto requires executor wallets")
+    }
     const logger = args.json
         ? initProductionLogger(args.logLevel)
         : initDebugLogger(args.logLevel)
